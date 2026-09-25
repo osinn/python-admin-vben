@@ -4,7 +4,7 @@ from sqlalchemy import select, exists
 from apps.modules.sys.scheduler.crud.crud_job_scheduler import fetch_job_scheduler_list
 from apps.modules.sys.scheduler.models.job_scheduler import JobSchedulerModel
 from apps.modules.sys.scheduler.params.job_scheduler import JobSchedulerPageParam, JobSchedulerAddParam
-from core.framework.auth import PreAuthorize
+from core.framework.auth import pre_authorize
 from core.framework.crud_async_session import AsyncGenericCRUD, crud_getter
 from core.framework.response import SuccessResponse, ErrorResponse
 from core.framework.scheduler_tools import job_scheduler
@@ -25,7 +25,7 @@ async def get_job_scheduler_all():
     return SuccessResponse("OK")
 
 
-@job_scheduler_router.post("/add_job_scheduler", summary="新增任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:add"]))])
+@job_scheduler_router.post("/add_job_scheduler", summary="新增任务调度", dependencies=[Depends(pre_authorize(permissions=["scheduler:job:add"]))])
 async def add_job_scheduler(job_scheduler_add_param: JobSchedulerAddParam,
                         crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                         ):
@@ -37,7 +37,7 @@ async def add_job_scheduler(job_scheduler_add_param: JobSchedulerAddParam,
     await crud_async_session.create(job_scheduler_add_param)
     return SuccessResponse("OK")
 
-@job_scheduler_router.post("/edit_job_scheduler", summary="编辑任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:edit"]))])
+@job_scheduler_router.post("/edit_job_scheduler", summary="编辑任务调度", dependencies=[Depends(pre_authorize(permissions=["scheduler:job:edit"]))])
 async def edit(job_scheduler_edit_param: JobSchedulerAddParam,
                         crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                         ):
@@ -59,7 +59,7 @@ async def edit(job_scheduler_edit_param: JobSchedulerAddParam,
     await crud_async_session.update(job_scheduler_edit_param, db_obj)
     return SuccessResponse("OK")
 
-@job_scheduler_router.delete("/{job_scheduler_id}/delete_job_scheduler", summary="删除任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:delete"]))])
+@job_scheduler_router.delete("/{job_scheduler_id}/delete_job_scheduler", summary="删除任务调度", dependencies=[Depends(pre_authorize(permissions=["scheduler:job:delete"]))])
 async def delete_job_scheduler(job_scheduler_id: int = Path(description="任务调度唯一ID"),
                         crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                         ):
@@ -76,7 +76,7 @@ async def delete_job_scheduler(job_scheduler_id: int = Path(description="任务�
     scheduler_service.remove_job(db_obj.task_id)
     return SuccessResponse("OK")
 
-@job_scheduler_router.put("/{job_scheduler_id}/pause_job_scheduler", summary="暂停任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:pause"]))])
+@job_scheduler_router.put("/{job_scheduler_id}/pause_job_scheduler", summary="暂停任务调度", dependencies=[Depends(pre_authorize(permissions=["scheduler:job:pause"]))])
 async def pause_job_scheduler(job_scheduler_id: int = Path(description="任务调度唯一ID"),
                                crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                                ):
@@ -87,7 +87,7 @@ async def pause_job_scheduler(job_scheduler_id: int = Path(description="任务�
     job_scheduler.get_scheduler_service().pause_job(db_obj.job_id)
     return SuccessResponse("OK")
 
-@job_scheduler_router.put("/{job_scheduler_id}/resume_job_scheduler", summary="继续任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:resume"]))])
+@job_scheduler_router.put("/{job_scheduler_id}/resume_job_scheduler", summary="继续任务调度", dependencies=[Depends(pre_authorize(permissions=["scheduler:job:resume"]))])
 async def resume_job_scheduler(job_scheduler_id: int = Path(description="任务调度唯一ID"),
                                crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                                ):

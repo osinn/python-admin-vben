@@ -7,7 +7,7 @@ from apps.modules.sys.basis.crud.crud_sys_menu import CrudSysMenu
 from apps.modules.sys.basis.models.sys_menu import SysMenuModel
 from apps.modules.sys.basis.params.sys_menu import SysMenuAddParam, SysMenuEditParam, SysMenuCheckExistsParam
 from core.common.param import ChangeSortParam
-from core.framework.auth import PreAuthorize
+from core.framework.auth import pre_authorize
 from core.framework.crud_async_session import crud_getter, AsyncGenericCRUD
 from core.framework.response import SuccessResponse, ErrorResponse
 
@@ -38,7 +38,7 @@ async def path_exists(sys_menu_check_exists_schema: SysMenuCheckExistsParam,
     return SuccessResponse(result_value)
 
 
-@menu_router.post("/add_menu", summary="添加菜单", dependencies=[Depends(PreAuthorize(permissions=["system:menu:add"]))])
+@menu_router.post("/add_menu", summary="添加菜单", dependencies=[Depends(pre_authorize(permissions=["system:menu:add"]))])
 async def create_menu(sys_menu_add_schema: SysMenuAddParam,
                       crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysMenuModel))
                       ):
@@ -46,7 +46,7 @@ async def create_menu(sys_menu_add_schema: SysMenuAddParam,
     return SuccessResponse("OK")
 
 
-@menu_router.put("/edit_menu", summary="编辑菜单", dependencies=[Depends(PreAuthorize(permissions=["system:menu:edit"]))])
+@menu_router.put("/edit_menu", summary="编辑菜单", dependencies=[Depends(pre_authorize(permissions=["system:menu:edit"]))])
 async def edit_menu(sys_menu_edit_schema: SysMenuEditParam,
                     crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysMenuModel))
                     ):
@@ -57,7 +57,7 @@ async def edit_menu(sys_menu_edit_schema: SysMenuEditParam,
     return SuccessResponse("OK")
 
 
-@menu_router.delete("/{menu_id}/delete_menu", summary="删除菜单", dependencies=[Depends(PreAuthorize(permissions=["system:menu:delete"]))])
+@menu_router.delete("/{menu_id}/delete_menu", summary="删除菜单", dependencies=[Depends(pre_authorize(permissions=["system:menu:delete"]))])
 async def delete_menu(menu_id: int = Path(description="菜单唯一ID"),
                       crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysMenuModel))
                       ):
@@ -82,7 +82,7 @@ async def get_assignment_permission_ids_by_role_id(role_id: int = Path(descripti
     return SuccessResponse(route_item)
 
 
-@menu_router.put("/change_menu_sort", summary="更改菜单排序", dependencies=[Depends(PreAuthorize(permissions=["system:menu:changeSort"]))])
+@menu_router.put("/change_menu_sort", summary="更改菜单排序", dependencies=[Depends(pre_authorize(permissions=["system:menu:changeSort"]))])
 async def change_menu_sort(change_sort_param: ChangeSortParam,
                            crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysMenuModel))
                            ):

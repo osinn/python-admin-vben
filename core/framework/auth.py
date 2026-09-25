@@ -20,6 +20,7 @@ from core.framework.exception import BizException
 from core.framework.log_tools import logger
 from core.framework.database import db_getter
 
+from collections.abc import Awaitable, Callable
 from typing import Any, Optional
 
 import jwt
@@ -352,30 +353,30 @@ class AuthAuthorize(AuthValidation):
         return user
 
 
-class PreAuthorize(AuthValidation):
+def pre_authorize(permissions: list[str] | None = None,
+                  roles: list[str] | None = None) -> Callable[[Request], Awaitable[None]]:
     """
-    验证权限
+    生成「路由级鉴权依赖」的工厂函数。
+
+    用法::
+
+        @router.post("/xxxx", dependencies=[Depends(pre_authorize(permissions=["system:menu:add"]))])
+        async def function_xxxx_name(...):
+            ...
     """
 
-    def __init__(self, permissions: list[str] | None = None, roles: list[str] | None = None):
-        if permissions:
-            self.permissions = set(permissions)
-        else:
-            self.permissions = None
-        if roles:
-            self.roles = set(roles)
-        else:
-            self.roles = None
+    required_permissions = set(permissions) if permissions else None
+    required_roles = set(roles) if roles else None
 
-    async def __call__(self, request: Request) -> None:
-        if self.roles is None and self.permissions is None:
+    async def checker(request: Request) -> None:
+        # 未声明任何权限要求 → 直接放行
+        if required_roles is None and required_permissions is None:
             return None
 
         user = getattr(request.state, "user", None)
-
-        roles = user.get("roles", None)
-        if roles is None:
-            logger.error("权限认证-用户不存在")
+        user_roles = (user or {}).get("roles", None)
+        if user_roles is None:
+            logger.error("权限认证-用户角色不存在")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
             )
@@ -383,7 +384,7 @@ class PreAuthorize(AuthValidation):
         permission_codes = set()
         role_codes = set()
         # 遍历每个角色
-        for role in roles:
+        for role in user_roles:
             role_codes.add(role["role_code"])
             if "permissions" not in role or not isinstance(role["permissions"], list):
                 continue
@@ -391,22 +392,37 @@ class PreAuthorize(AuthValidation):
             for perm in role["permissions"]:
                 if "permission_code" in perm and perm["permission_code"] is not None:
                     permission_codes.add(perm["permission_code"])
-        if self.permissions:
+        if required_permissions:
             if permission_codes:
                 # 用户权限验证
-                await self.validate_permissions(self.permissions, permission_codes)
+                await AuthValidation.validate_permissions(required_permissions, permission_codes)
             else:
                 raise BizException(
                     "无权限操作",
                     code=status.HTTP_401_UNAUTHORIZED
                 )
-        if self.roles:
-            print("验证用户角色权限", self.roles)
+        if required_roles:
             if role_codes:
-                await self.validate_role_permissions(self.roles, role_codes)
+                await AuthValidation.validate_role_permissions(required_roles, role_codes)
             else:
                 raise BizException(
                     "无权限操作",
                     code=status.HTTP_401_UNAUTHORIZED
                 )
         return None
+
+    # 便于看 traceback / profiler 时一眼认出是哪个接口的鉴权
+    checker.__name__ = (
+        f"pre_authorize(permissions={sorted(required_permissions or [])}, "
+        f"roles={sorted(required_roles or [])})"
+    )
+    checker.__qualname__ = checker.__name__
+    # 供静态审计使用的属性
+    checker.is_permission_checker = True
+    checker.permissions = required_permissions
+    checker.roles = required_roles
+    return checker
+
+
+def is_permission_checker(call: Any) -> bool:
+    return getattr(call, "is_permission_checker", False) is True
