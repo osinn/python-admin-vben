@@ -25,19 +25,17 @@ async def get_post_list(sys_post_query_param: SysPostQueryParam,
     return SuccessResponse(page_vo)
 
 
-@post_router.post("/add_post", summary="新增岗位")
+@post_router.post("/add_post", summary="新增岗位", dependencies=[Depends(PreAuthorize(permissions=["system:post:add"]))])
 async def add(sys_post_add_param: SysPostAddParam,
-              crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysPostModel)),
-              _=Depends(PreAuthorize(permissions=["system:post:add"]))
+              crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysPostModel))
               ):
     await crud_async_session.create(sys_post_add_param)
     return SuccessResponse("OK")
 
 
-@post_router.put("/edit_post", summary="编辑岗位")
+@post_router.put("/edit_post", summary="编辑岗位", dependencies=[Depends(PreAuthorize(permissions=["system:post:edit"]))])
 async def edit(sys_post_edit_param: SysPostEditParam,
-               crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysPostModel)),
-               _=Depends(PreAuthorize(permissions=["system:post:edit"]))
+               crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysPostModel))
                ):
     db_obj = await crud_async_session.get(sys_post_edit_param.id)
     if not db_obj:
@@ -46,10 +44,9 @@ async def edit(sys_post_edit_param: SysPostEditParam,
     return SuccessResponse("OK")
 
 
-@post_router.delete("/{post_id}/delete_post", summary="删除岗位")
+@post_router.delete("/{post_id}/delete_post", summary="删除岗位", dependencies=[Depends(PreAuthorize(permissions=["system:post:delete"]))])
 async def delete_post(post_id: int = Path(description="岗位唯一ID"),
-                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysPostModel)),
-                      _=Depends(PreAuthorize(permissions=["system:post:delete"]))
+                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysPostModel))
                       ):
     result = await crud_async_session.delete(post_id)
     if not result:
@@ -57,10 +54,9 @@ async def delete_post(post_id: int = Path(description="岗位唯一ID"),
     return SuccessResponse("OK")
 
 
-@post_router.put("/sys_post_change_status", summary="修改岗位状态")
+@post_router.put("/sys_post_change_status", summary="修改岗位状态", dependencies=[Depends(PreAuthorize(permissions=["system:post:changeStatus"]))])
 async def sys_user_reset(change_status_param: ChangeStatusParam,
-                         crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysPostModel)),
-                         _=Depends(PreAuthorize(permissions=["system:post:changeStatus"]))
+                         crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysPostModel))
                          ):
     result: bool = await crud_async_session.change_status(change_status_param.id, change_status_param.status)
     if not result:

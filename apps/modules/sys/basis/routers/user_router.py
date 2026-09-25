@@ -32,9 +32,8 @@ async def get_user_info(user_id: int = Path(description="用户唯一ID"),
     result = await SQLAlchemyHelper.select_records(db, SysUserModel, {'id': user_id}, v_schema=SysUserSchema)
     return SuccessResponse(result)
 
-@user_router.post("/add_user", summary="添加用户")
-async def create_user(sys_user_add_schema: SysUserAddParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel)),
-                      _ = Depends(PreAuthorize(permissions=["system:user:add"]))
+@user_router.post("/add_user", summary="添加用户", dependencies=[Depends(PreAuthorize(permissions=["system:user:add"]))])
+async def create_user(sys_user_add_schema: SysUserAddParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel))
                       ):
     # 保存用户信息
     if sys_user_add_schema.password:
@@ -63,9 +62,8 @@ async def create_user(sys_user_add_schema: SysUserAddParam, crud_async_session: 
 
     return SuccessResponse("OK")
 
-@user_router.put("/edit_user", summary="编辑用户")
-async def edit_user(sys_user_edit_schema: SysUserEditParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel)),
-                    _ = Depends(PreAuthorize(permissions=["system:user:edit"]))
+@user_router.put("/edit_user", summary="编辑用户", dependencies=[Depends(PreAuthorize(permissions=["system:user:edit"]))])
+async def edit_user(sys_user_edit_schema: SysUserEditParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel))
                     ):
     db_obj = await crud_async_session.get(sys_user_edit_schema.id)
     if not db_obj:
@@ -99,10 +97,9 @@ async def edit_user(sys_user_edit_schema: SysUserEditParam, crud_async_session: 
     await crud_async_session.update(sys_user_edit_schema, db_obj)
     return SuccessResponse("OK")
 
-@user_router.delete("/{user_id}/delete_user", summary="删除用户")
+@user_router.delete("/{user_id}/delete_user", summary="删除用户", dependencies=[Depends(PreAuthorize(permissions=["system:user:delete"]))])
 async def delete_user(user_id: int = Path(description="用户唯一ID"),
-                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel)),
-                      _ = Depends(PreAuthorize(permissions=["system:user:delete"]))
+                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel))
                       ):
     result: bool = await crud_async_session.delete(user_id)
     if not result:
@@ -114,9 +111,8 @@ async def get_user_list_all(crud_async_session: AsyncGenericCRUD = Depends(crud_
     model_info_all = await crud_async_session.get_model_info_all(v_schema=SysUserSchema)
     return SuccessResponse(model_info_all)
 
-@user_router.put("/sys_user_reset_pwd", summary="重置密码")
-async def sys_user_reset(sys_user_reset_pwd_param: SysUserResetPwdParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel)),
-                         _ = Depends(PreAuthorize(permissions=["system:user:resetPwd"]))
+@user_router.put("/sys_user_reset_pwd", summary="重置密码", dependencies=[Depends(PreAuthorize(permissions=["system:user:resetPwd"]))])
+async def sys_user_reset(sys_user_reset_pwd_param: SysUserResetPwdParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel))
                          ):
     user_info = await crud_async_session.get(sys_user_reset_pwd_param.id)
     if user_info is None:
@@ -128,9 +124,8 @@ async def sys_user_reset(sys_user_reset_pwd_param: SysUserResetPwdParam, crud_as
         return ErrorResponse("重置密码失败")
     return SuccessResponse("OK")
 
-@user_router.put("/sys_user_change_status", summary="修改用户状态")
-async def sys_user_reset(change_status_param: ChangeStatusParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel)),
-                         _ = Depends(PreAuthorize(permissions=["system:user:changeStatus"]))
+@user_router.put("/sys_user_change_status", summary="修改用户状态", dependencies=[Depends(PreAuthorize(permissions=["system:user:changeStatus"]))])
+async def sys_user_reset(change_status_param: ChangeStatusParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysUserModel))
                          ):
     result: bool = await crud_async_session.change_status(change_status_param.id, change_status_param.status)
     if not result:

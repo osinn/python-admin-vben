@@ -36,16 +36,14 @@ async def get_role_list_all(status: Optional[int], crud_async_session: AsyncGene
     model_info_all = await crud_async_session.execute_sql(" ".join(sql), param, fetch_data = True)
     return SuccessResponse(model_info_all)
 
-@role_router.post("/add_role", summary="添加角色")
-async def create_role(sys_role_add_schema: SysRoleAddParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel)),
-                      _ = Depends(PreAuthorize(permissions=["system:role:add"]))
+@role_router.post("/add_role", summary="添加角色", dependencies=[Depends(PreAuthorize(permissions=["system:role:add"]))])
+async def create_role(sys_role_add_schema: SysRoleAddParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel))
                       ):
     await crud_async_session.create(sys_role_add_schema)
     return SuccessResponse("OK")
 
-@role_router.put("/edit_role", summary="编辑角色")
-async def edit_role(sys_role_edit_schema: SysRoleEditParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel)),
-                    _ = Depends(PreAuthorize(permissions=["system:role:edit"]))
+@role_router.put("/edit_role", summary="编辑角色", dependencies=[Depends(PreAuthorize(permissions=["system:role:edit"]))])
+async def edit_role(sys_role_edit_schema: SysRoleEditParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel))
                     ):
     db_obj = await crud_async_session.get(sys_role_edit_schema.id)
     if not db_obj:
@@ -53,19 +51,17 @@ async def edit_role(sys_role_edit_schema: SysRoleEditParam, crud_async_session: 
     await crud_async_session.update(sys_role_edit_schema, db_obj)
     return SuccessResponse("OK")
 
-@role_router.delete("/{role_id}/delete_role", summary="删除角色")
+@role_router.delete("/{role_id}/delete_role", summary="删除角色", dependencies=[Depends(PreAuthorize(permissions=["system:role:delete"]))])
 async def delete_role(role_id: int = Path(description="角色唯一ID"),
-                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel)),
-                      _ = Depends(PreAuthorize(permissions=["system:role:delete"]))
+                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel))
                       ):
     result = await crud_async_session.delete(role_id)
     if not result:
         return ErrorResponse("删除失败")
     return SuccessResponse("OK")
 
-@role_router.put("/sys_role_change_status", summary="修改角色状态")
-async def sys_user_reset(change_status_param: ChangeStatusParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel)),
-                         _ = Depends(PreAuthorize(permissions=["system:role:changeStatus"]))
+@role_router.put("/sys_role_change_status", summary="修改角色状态", dependencies=[Depends(PreAuthorize(permissions=["system:role:changeStatus"]))])
+async def sys_user_reset(change_status_param: ChangeStatusParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel))
                          ):
     result: bool = await crud_async_session.change_status(change_status_param.id, change_status_param.status)
     if not result:
@@ -78,10 +74,9 @@ async def get_role_info(role_id: int = Path(description="角色唯一ID"),
     result = await SQLAlchemyHelper.select_records(db, SysRoleModel, {'id': role_id}, v_schema=SysRoleSchema)
     return SuccessResponse(result)
 
-@role_router.put("/assign_menu", summary="角色分配菜单")
+@role_router.put("/assign_menu", summary="角色分配菜单", dependencies=[Depends(PreAuthorize(permissions=["system:permission:assignment"]))])
 async def assign_menu(sys_role_assign_menu_param: SysRoleAssignMenuParam,
-                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel)),
-                      _ = Depends(PreAuthorize(permissions=["system:permission:assignment"]))
+                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysRoleModel))
                       ):
     await crud_async_session.db.execute(delete(SysRoleMenuModel).where(SysRoleMenuModel.role_id == sys_role_assign_menu_param.role_id))
     menu_ids = sys_role_assign_menu_param.menu_ids

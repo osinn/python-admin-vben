@@ -25,10 +25,9 @@ async def get_job_scheduler_all():
     return SuccessResponse("OK")
 
 
-@job_scheduler_router.post("/add_job_scheduler", summary="新增任务调度")
+@job_scheduler_router.post("/add_job_scheduler", summary="新增任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:add"]))])
 async def add_job_scheduler(job_scheduler_add_param: JobSchedulerAddParam,
-                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel)),
-                        _ = Depends(PreAuthorize(permissions=["scheduler:job:add"]))
+                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                         ):
     result = await crud_async_session.db.execute(select(exists().where(JobSchedulerModel.job_id == job_scheduler_add_param.job_id)))
     is_job_scheduler = result.scalar()
@@ -38,10 +37,9 @@ async def add_job_scheduler(job_scheduler_add_param: JobSchedulerAddParam,
     await crud_async_session.create(job_scheduler_add_param)
     return SuccessResponse("OK")
 
-@job_scheduler_router.post("/edit_job_scheduler", summary="编辑任务调度")
+@job_scheduler_router.post("/edit_job_scheduler", summary="编辑任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:edit"]))])
 async def edit(job_scheduler_edit_param: JobSchedulerAddParam,
-                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel)),
-                        _ = Depends(PreAuthorize(permissions=["scheduler:job:edit"]))
+                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                         ):
     db_obj = await crud_async_session.get(job_scheduler_edit_param.id)
     if not db_obj:
@@ -61,10 +59,9 @@ async def edit(job_scheduler_edit_param: JobSchedulerAddParam,
     await crud_async_session.update(job_scheduler_edit_param, db_obj)
     return SuccessResponse("OK")
 
-@job_scheduler_router.delete("/{job_scheduler_id}/delete_job_scheduler", summary="删除任务调度")
+@job_scheduler_router.delete("/{job_scheduler_id}/delete_job_scheduler", summary="删除任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:delete"]))])
 async def delete_job_scheduler(job_scheduler_id: int = Path(description="任务调度唯一ID"),
-                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel)),
-                        _ = Depends(PreAuthorize(permissions=["scheduler:job:delete"]))
+                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                         ):
     db_obj = await crud_async_session.get(job_scheduler_id)
     if not db_obj:
@@ -79,10 +76,9 @@ async def delete_job_scheduler(job_scheduler_id: int = Path(description="任务�
     scheduler_service.remove_job(db_obj.task_id)
     return SuccessResponse("OK")
 
-@job_scheduler_router.put("/{job_scheduler_id}/pause_job_scheduler", summary="暂停任务调度")
+@job_scheduler_router.put("/{job_scheduler_id}/pause_job_scheduler", summary="暂停任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:pause"]))])
 async def pause_job_scheduler(job_scheduler_id: int = Path(description="任务调度唯一ID"),
-                               crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel)),
-                               _ = Depends(PreAuthorize(permissions=["scheduler:job:pause"]))
+                               crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                                ):
     db_obj = await crud_async_session.get(job_scheduler_id)
     if not db_obj:
@@ -91,10 +87,9 @@ async def pause_job_scheduler(job_scheduler_id: int = Path(description="任务�
     job_scheduler.get_scheduler_service().pause_job(db_obj.job_id)
     return SuccessResponse("OK")
 
-@job_scheduler_router.put("/{job_scheduler_id}/resume_job_scheduler", summary="继续任务调度")
+@job_scheduler_router.put("/{job_scheduler_id}/resume_job_scheduler", summary="继续任务调度", dependencies=[Depends(PreAuthorize(permissions=["scheduler:job:resume"]))])
 async def resume_job_scheduler(job_scheduler_id: int = Path(description="任务调度唯一ID"),
-                               crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel)),
-                                _ = Depends(PreAuthorize(permissions=["scheduler:job:resume"]))
+                               crud_async_session: AsyncGenericCRUD = Depends(crud_getter(JobSchedulerModel))
                                ):
     db_obj = await crud_async_session.get(job_scheduler_id)
     if not db_obj:

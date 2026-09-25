@@ -19,18 +19,16 @@ async def get_config_list(sys_config_page_param: SysConfigPageParam,
     page_vo = await get_page_config_list(sys_config_page_param, crud_async_session)
     return SuccessResponse(page_vo)
 
-@sys_config_router.post("/add_sys_config", summary="新增系统参数")
+@sys_config_router.post("/add_sys_config", summary="新增系统参数", dependencies=[Depends(PreAuthorize(permissions=["system:config:add"]))])
 async def get_config_list(sys_config_add_param: SysConfigAddParam,
-                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysConfigModel)),
-                        _ = Depends(PreAuthorize(permissions=["system:config:add"]))
+                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysConfigModel))
                         ):
     await crud_async_session.create(sys_config_add_param)
     return SuccessResponse("OK")
 
-@sys_config_router.put("/edit_sys_config", summary="编辑系统参数")
+@sys_config_router.put("/edit_sys_config", summary="编辑系统参数", dependencies=[Depends(PreAuthorize(permissions=["system:config:edit"]))])
 async def edit(sys_config_edit_param: SysConfigEditParam,
-                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysConfigModel)),
-                        _ = Depends(PreAuthorize(permissions=["system:config:edit"]))
+                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysConfigModel))
                         ):
     db_obj = await crud_async_session.get(sys_config_edit_param.id)
     if not db_obj:
@@ -38,20 +36,17 @@ async def edit(sys_config_edit_param: SysConfigEditParam,
     await crud_async_session.update(sys_config_edit_param, db_obj)
     return SuccessResponse("OK")
 
-@sys_config_router.delete("/{sys_config_id}/delete_sys_config", summary="删除系统参数")
+@sys_config_router.delete("/{sys_config_id}/delete_sys_config", summary="删除系统参数", dependencies=[Depends(PreAuthorize(permissions=["system:config:delete"]))])
 async def delete_config(sys_config_id: int = Path(description="系统参数唯一ID"),
-                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysConfigModel)),
-                      _ = Depends(PreAuthorize(permissions=["system:config:delete"]))
+                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysConfigModel))
                       ):
     result: bool = await crud_async_session.delete(sys_config_id)
     if not result:
         return ErrorResponse("删除失败")
     return SuccessResponse("OK")
 
-@sys_config_router.put("/sys_config_change_status", summary="修改用户状态")
-async def sys_config_change_status(change_status_param: ChangeStatusParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysConfigModel)),
-                         _ = Depends(PreAuthorize(permissions=["system:config:changeStatus"]))
-                         ):
+@sys_config_router.put("/sys_config_change_status", summary="修改用户状态", dependencies=[Depends(PreAuthorize(permissions=["system:config:changeStatus"]))])
+async def sys_config_change_status(change_status_param: ChangeStatusParam, crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysConfigModel))):
     result: bool = await crud_async_session.change_status(change_status_param.id, change_status_param.status)
     if not result:
         return ErrorResponse("状态更新失败")

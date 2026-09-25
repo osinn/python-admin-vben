@@ -16,18 +16,16 @@ async def get_dict_item_list_all_by_dict_id(dict_id: int = Path(description="字
     result = await get_dict_item_list_all_of_dict_id(dict_id, crud_async_session)
     return SuccessResponse(result)
 
-@dict_item_router.post("/add_dict_item", summary="新增字典项")
+@dict_item_router.post("/add_dict_item", summary="新增字典项", dependencies=[Depends(PreAuthorize(permissions=["system:dictItem:add"]))])
 async def add(sys_dict_item_add_param: SysDictItemAddParam,
-                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysDictItemModel)),
-                        _ = Depends(PreAuthorize(permissions=["system:dictItem:add"]))
+                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysDictItemModel))
                         ):
     await crud_async_session.create(sys_dict_item_add_param)
     return SuccessResponse("OK")
 
-@dict_item_router.put("/edit_dict_item", summary="编辑字典项")
+@dict_item_router.put("/edit_dict_item", summary="编辑字典项", dependencies=[Depends(PreAuthorize(permissions=["system:dictItem:edit"]))])
 async def edit(sys_dict_item_edit_param: SysDictItemEditParam,
-                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysDictItemModel)),
-                        _ = Depends(PreAuthorize(permissions=["system:dictItem:edit"]))
+                        crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysDictItemModel))
                         ):
     db_obj = await crud_async_session.get(sys_dict_item_edit_param.id)
     if not db_obj:
@@ -36,10 +34,9 @@ async def edit(sys_dict_item_edit_param: SysDictItemEditParam,
     return SuccessResponse("OK")
 
 
-@dict_item_router.delete("/{dict_id}/delete_dict_item", summary="删除字典项")
+@dict_item_router.delete("/{dict_id}/delete_dict_item", summary="删除字典项", dependencies=[Depends(PreAuthorize(permissions=["system:dictItem:delete"]))])
 async def delete_dict_item(dict_id: int = Path(description="字典项唯一ID"),
-                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysDictItemModel)),
-                      _ = Depends(PreAuthorize(permissions=["system:dictItem:delete"]))
+                      crud_async_session: AsyncGenericCRUD = Depends(crud_getter(SysDictItemModel))
                       ):
     result: bool = await crud_async_session.delete(dict_id)
     if not result:
