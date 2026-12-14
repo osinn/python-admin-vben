@@ -12,7 +12,6 @@ from apps.modules.sys.basis.models.sys_user import SysUserModel
 from apps.modules.sys.basis.schemas.sys_user import SysUserSchema
 from apps.modules.sys.monitor.crud.crud_sys_http_log import CrudSysHttpLog
 from apps.modules.sys.monitor.models.sys_http_log import SysHttpLogModel
-from config import settings
 from core.constants import auth_constant
 from core.constants.auth_constant import SUPER_ADMIN_ROLE, CACHE_OFFLINE_PREFIX
 from core.framework.crud_async_session import AsyncGenericCRUD, crud_getter
@@ -27,7 +26,7 @@ import jwt
 from jwt import InvalidTokenError, ExpiredSignatureError
 from pydantic import BaseModel, Field
 
-from config.settings import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
+from config.settings import oauth2_scheme, settings
 from core.utils.JSONUtils import JSONUtils
 from core.framework.cache_tools import cache
 from core.utils.ModelUtils import ModelUtils
@@ -113,7 +112,7 @@ class AuthValidation:
         return password_hash.hash(password)
 
     @classmethod
-    async def save_online_user(cls, sub: str, user: dict, token_expire_minutes: int = ACCESS_TOKEN_EXPIRE_MINUTES):
+    async def save_online_user(cls, sub: str, user: dict, token_expire_minutes: int = settings.ACCESS_TOKEN_EXPIRE_MINUTES):
         # redis缓存过期时间,过期时间比jwt 晚30分钟
         ex_ms = (token_expire_minutes * 60 * 1000) + 1800000
         await cache.set(CACHE_OFFLINE_PREFIX + sub, JSONUtils.dumps(user), ex_ms)
@@ -121,12 +120,12 @@ class AuthValidation:
     @classmethod
     async def create_access_token(cls, remember_me: bool, data: Any):
         # 如果 remember_me 为true,登录记住我，token保存1年
-        token_expire_minutes = 525600 if remember_me else ACCESS_TOKEN_EXPIRE_MINUTES
+        token_expire_minutes = 525600 if remember_me else settings.ACCESS_TOKEN_EXPIRE_MINUTES
         to_encode = data.copy()
         to_encode.pop('user', None)
         expire = datetime.now(timezone.utc) + timedelta(minutes=token_expire_minutes)
         to_encode.update({"exp": expire.timestamp()})
-        encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+        encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
         user_dict = data.get("user")
         is_admin = cls.hash_admin(user_dict)
         user_dict["is_admin"] = is_admin
@@ -147,14 +146,14 @@ class AuthValidation:
         return None
     @classmethod
     async def validate_token(cls, token: str, ):
-        print("验证token")
+        logger.debug("校验 token")
         credentials_exception = HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="登录超时，请重新登录",
             headers={"WWW-Authenticate": "Bearer"},
         )
         try:
-            payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
             token_key = payload.get("sub")
             if token_key is None:
                 raise HTTPException(
@@ -186,15 +185,15 @@ class AuthValidation:
         try:
             return jwt.decode(
                 token,
-                SECRET_KEY,
-                algorithms=[ALGORITHM]
+                settings.SECRET_KEY,
+                algorithms=[settings.ALGORITHM]
             )
         except ExpiredSignatureError:
             try:
                 payload = jwt.decode(
                     token,
-                    SECRET_KEY,
-                    algorithms=[ALGORITHM],
+                    settings.SECRET_KEY,
+                    algorithms=[settings.ALGORITHM],
                     options={"verify_exp": False}  # 手动关闭过期校验
                 )
                 return payload
@@ -343,7 +342,7 @@ class AuthAuthorize(AuthValidation):
     """
 
     async def __call__(self, request: Request,
-                       token: str = Depends(settings.oauth2_scheme),
+                       token: str = Depends(oauth2_scheme),
                        # db: AsyncSession = Depends(db_getter)
                        ):
         # token 登录认证

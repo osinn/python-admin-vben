@@ -8,7 +8,7 @@ from core.framework.log_tools import logger, BASE_DIR
 
 class IpLocationService:
     def __init__(self):
-        print("ip2region_v4 初始化")
+        logger.debug("ip2region_v4 初始化")
         # 获取项目根目录
         db_path = os.path.join(BASE_DIR, "lib", "ip2region_v4.xdb")
 
@@ -33,7 +33,7 @@ class IpLocationService:
             return None
 
     def close(self):
-        print("ip2region_v4 关闭资源")
+        logger.debug("ip2region_v4 关闭资源")
         self.searcher.close()
 
 ip_location_service = IpLocationService()

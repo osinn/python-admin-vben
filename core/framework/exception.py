@@ -6,7 +6,6 @@ from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 from fastapi import FastAPI
 from core.framework.log_tools import logger
-from config.settings import DEBUG
 
 
 class BizException(Exception):
@@ -51,14 +50,14 @@ def register_exception(app: FastAPI):
         """
         自定义异常
         """
-        logger.error("请求地址", request.url.__str__())
-        if DEBUG:
-            print("请求地址", request.url.__str__())
-            print("捕捉到重写BizException异常异常：biz_exception_handler")
-            print(exc.desc)
-            print(exc.msg)
-        # 打印栈信息，方便追踪排查异常
-        logger.exception(exc)
+        logger.warning(
+            "业务异常 | {method} {path} | code={code} | msg={msg} | desc={desc}",
+            method=request.method,
+            path=request.url.path,
+            code=exc.code,
+            msg=exc.msg,
+            desc=exc.desc,
+        )
         return JSONResponse(
             status_code=exc.status_code,
             content={"message": exc.msg, "code": exc.code, "exc_error": exc.error},
@@ -69,13 +68,23 @@ def register_exception(app: FastAPI):
         """
         重写HTTPException异常处理器
         """
-        logger.error("请求地址", request.url.__str__())
-        if DEBUG:
-            print("请求地址", request.url.__str__())
-            print("捕捉到重写HTTPException异常异常：unicorn_exception_handler")
-            print(exc.detail)
-        # 打印栈信息，方便追踪排查异常
-        logger.exception(exc)
+        # 4xx 属于正常的客户端错误，记一行即可；5xx 才算服务端问题，带栈
+        if exc.status_code >= status.HTTP_500_INTERNAL_SERVER_ERROR:
+            logger.opt(exception=exc).error(
+                "HTTP 异常 | {method} {path} | status={status} | detail={detail}",
+                method=request.method,
+                path=request.url.path,
+                status=exc.status_code,
+                detail=exc.detail,
+            )
+        else:
+            logger.info(
+                "HTTP 异常 | {method} {path} | status={status} | detail={detail}",
+                method=request.method,
+                path=request.url.path,
+                status=exc.status_code,
+                detail=exc.detail,
+            )
         return JSONResponse(
             status_code=exc.status_code,
             content={
@@ -108,13 +117,12 @@ def register_exception(app: FastAPI):
         """
         重写请求验证异常处理器
         """
-        logger.error("请求地址", request.url.__str__())
-        if DEBUG:
-            print("请求地址", request.url.__str__())
-            print("捕捉到重写请求验证异常异常：validation_exception_handler")
-            print(exc.errors())
-        # 打印栈信息，方便追踪排查异常
-        logger.exception(exc)
+        logger.info(
+            "参数校验未通过 | {method} {path} | errors={errors}",
+            method=request.method,
+            path=request.url.path,
+            errors=exc.errors(),
+        )
         error = exc.errors()[0]
         msg = exc.errors()[0].get("msg")
         # msg = "请求失败，缺少必填项！"
@@ -124,7 +132,6 @@ def register_exception(app: FastAPI):
         if msg == "field required" or msg == "Field required":
             msg = f"字段 {field_name} 为必填项"
         elif msg == "value is not a valid list":
-            print(exc.errors())
             msg = f"{field_name}参数应该为集合！"
         elif msg == "value is not a valid int":
             msg = f"{field_name}参数应该为整数！"
@@ -148,13 +155,12 @@ def register_exception(app: FastAPI):
         """
         捕获值异常
         """
-        logger.error("请求地址", request.url.__str__())
-        if DEBUG:
-            print("请求地址", request.url.__str__())
-            print("捕捉到值异常：value_exception_handler")
-            print(exc.__str__())
-        # 打印栈信息，方便追踪排查异常
-        logger.exception(exc)
+        logger.opt(exception=exc).error(
+            "值异常 | {method} {path} | {err}",
+            method=request.method,
+            path=request.url.path,
+            err=str(exc),
+        )
         return JSONResponse(
             status_code=200,
             content=jsonable_encoder(
@@ -170,13 +176,12 @@ def register_exception(app: FastAPI):
         """
         捕获全部异常
         """
-        logger.error("请求地址", request.url.__str__())
-        if DEBUG:
-            print("请求地址", request.url.__str__())
-            print("捕捉到全局异常：all_exception_handler")
-            print(exc.__str__())
-        # 打印栈信息，方便追踪排查异常
-        logger.exception(exc)
+        logger.opt(exception=exc).error(
+            "未捕获异常 | {method} {path} | {err}",
+            method=request.method,
+            path=request.url.path,
+            err=str(exc),
+        )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content=jsonable_encoder(

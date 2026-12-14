@@ -35,6 +35,7 @@ pwdlib==0.3.1
 py-ip2region==3.0.4
 pycparser==3.0
 pydantic==2.13.5
+pydantic-settings==2.16.4
 pydantic_core==2.46.5
 Pygments==2.21.0
 PyJWT==2.13.0

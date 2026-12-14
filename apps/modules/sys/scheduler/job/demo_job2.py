@@ -1,6 +1,7 @@
 import sched
 from datetime import datetime
 
+from core.framework.log_tools import logger
 from core.framework.scheduler_tools import job_task
 
 @job_task(
@@ -11,4 +12,4 @@ from core.framework.scheduler_tools import job_task
 )
 async def sync_job(**kwargs):
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[interval_job] 执行时间: {now} ====>", kwargs)
+    logger.info(f"[interval_job] 执行时间: {now} ====> {kwargs}")

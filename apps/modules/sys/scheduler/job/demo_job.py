@@ -1,6 +1,7 @@
 import sched
 from datetime import datetime
 
+from core.framework.log_tools import logger
 from core.framework.scheduler_tools import job_task
 
 
@@ -25,7 +26,7 @@ from core.framework.scheduler_tools import job_task
 @job_task(name="cron_job任务", cron_expr="*/1 * * * *", kwargs={"x": 3})
 async def sync_job(**kwargs):
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[cron_job] 执行时间: {now} ====>", kwargs)
+    logger.info(f"[cron_job] 执行时间: {now} ====> {kwargs}")
 
  # 在任务内部操作数据库
  #   async with get_async_db() as db:

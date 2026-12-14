@@ -5,6 +5,8 @@ from enum import Enum
 from typing import Any, Dict, List, Union
 from pathlib import Path
 
+from core.framework.log_tools import logger
+
 
 class JSONUtils:
     """JSON工具类"""
@@ -108,7 +110,7 @@ class JSONUtils:
             file_path.write_text(json_str, encoding='utf-8')
             return True
         except Exception as e:
-            print(f"保存JSON文件失败: {e}")
+            logger.warning(f"保存JSON文件失败: {e}")
             return False
 
     @staticmethod
@@ -131,7 +133,7 @@ class JSONUtils:
             json_str = file_path.read_text(encoding='utf-8')
             return JSONUtils.loads(json_str, **kwargs)
         except Exception as e:
-            print(f"读取JSON文件失败: {e}")
+            logger.warning(f"读取JSON文件失败: {e}")
             return None
 
     @staticmethod

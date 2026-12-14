@@ -8,7 +8,7 @@ from starlette.middleware.cors import CORSMiddleware
 from apps.app_router import app_router
 
 from apps.modules.sys.basis.routers.login_auth_router import login_auth_router, ignore_router
-from config import settings
+from config.settings import lifespan, settings
 from core.framework.BleachMiddleware import BleachMiddleware
 from core.framework.auth import AuthAuthorize
 from core.framework.exception import register_exception
@@ -20,7 +20,7 @@ class ErrorResponse(BaseModel):
     msg: str = Field(description="错误信息")
 
 app = FastAPI(
-    lifespan=settings.lifespan
+    lifespan=lifespan
 )
 
 # 公共（无需登录）的路由
@@ -54,12 +54,12 @@ if settings.CORS_ORIGIN_ENABLE:
 app.add_middleware(BleachMiddleware)
 
 if __name__ == '__main__':
-    uvicorn.run("main:app", host="0.0.0.0", port=9990, reload=settings.DEBUG)
+    # log_config=None：不让 uvicorn 用自己的 logging 配置覆盖项目已建好的 loguru 输出
+    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.DEBUG, log_config=None)
     """
     启动项目
 
     factory: 在使用 uvicorn.run() 启动 ASGI 应用程序时，可以通过设置 factory 参数来指定应用程序工厂。
     应用程序工厂是一个返回 ASGI 应用程序实例的可调用对象，它可以在启动时动态创建应用程序实例。
     """
-    # uvicorn.run(app='main:app', host="127.0.0.1", port=8000, reload=True, lifespan="on", factory=True)
 

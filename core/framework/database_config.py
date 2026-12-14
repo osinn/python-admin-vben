@@ -3,9 +3,11 @@
 安装： pip install sqlalchemy[asyncio]
 官方文档：https://docs.sqlalchemy.org/en/20/intro.html#installation
 """
+import logging
+
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-from config.settings import SQLALCHEMY_DATABASE_URL, REDIS_DB_ENABLE, DEBUG
+from config.settings import settings
 from fastapi import Request
 from core.framework.exception import BizException
 
@@ -13,9 +15,11 @@ from core.framework.exception import BizException
 
 # 创建数据库连接
 async_engine = create_async_engine(
-    SQLALCHEMY_DATABASE_URL,
-    echo=DEBUG # 打印执行SQL以及结果
+    settings.mysql_async_url,
+    echo=settings.LOG_LEVEL.upper() == "DEBUG"
 )
+
+logging.getLogger("sqlalchemy.engine.Engine").handlers = []
 
 # 创建数据库会话
 session_factory = async_sessionmaker(
@@ -34,7 +38,7 @@ def redis_getter(request: Request) -> Redis:
 
     全局挂载，使用一个数据库对象
     """
-    if not REDIS_DB_ENABLE:
+    if not settings.REDIS_DB_ENABLE:
         raise BizException("请先配置Redis数据库链接并启用！", desc="请启用 application/settings.py: REDIS_DB_ENABLE")
     return request.app.state.redis
 

@@ -100,7 +100,7 @@ class JobScheduler:
             **param_copy
         )
 
-        print(f"已添加任务: {job_id}")
+        logger.info(f"已添加任务: {job_id}")
         return job
 
     def _import_function(self, func_path):
@@ -302,7 +302,7 @@ class SchedulerManager:
                     kwargs=task_info["kwargs"],
                     replace_existing=True,
                 )
-        print(f"注册任务调度完成")
+        logger.info("注册任务调度完成")
         await db.commit()
 
 # 创建全局调度器管理器

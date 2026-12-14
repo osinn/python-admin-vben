@@ -2,6 +2,8 @@ from typing import Optional, Dict, Any
 
 from user_agents import parse
 
+from core.framework.log_tools import logger
+
 class WebRequestUtils:
     """Web请求工具类：封装获取客户端IP、浏览器信息等功能"""
 
@@ -56,7 +58,7 @@ class WebRequestUtils:
 
         except Exception as e:
             # 异常时返回空字符串，避免程序崩溃
-            print(f"获取客户端IP失败：{str(e)}")
+            logger.debug(f"获取客户端IP失败：{str(e)}")
             return ""
 
     @staticmethod
@@ -99,7 +101,7 @@ class WebRequestUtils:
             }
 
         except Exception as e:
-            print(f"获取浏览器信息失败：{str(e)}")
+            logger.debug(f"获取浏览器信息失败：{str(e)}")
             return {
                 "browser_name": None,
                 "browser_version": None,
