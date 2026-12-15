@@ -11,7 +11,7 @@ from apps.modules.sys.basis.schemas.sys_user import SysUserSchema
 from core.common.param import ChangeStatusParam
 from core.framework.auth import AuthValidation, pre_authorize
 from core.framework.crud_async_session import crud_getter, AsyncGenericCRUD
-from core.framework.database import db_getter
+from core.framework.storage.db.mysql import db_getter
 from core.framework.response import SuccessResponse, ErrorResponse
 from core.framework.sql_alchemy_helper import SQLAlchemyHelper
 

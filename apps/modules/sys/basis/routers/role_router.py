@@ -12,7 +12,7 @@ from apps.modules.sys.basis.schemas.sys_role import SysRoleSchema
 from core.common.param import ChangeStatusParam
 from core.framework.auth import pre_authorize
 from core.framework.crud_async_session import AsyncGenericCRUD, crud_getter
-from core.framework.database import db_getter
+from core.framework.storage.db.mysql import db_getter
 from core.framework.response import SuccessResponse, ErrorResponse
 from core.framework.sql_alchemy_helper import SQLAlchemyHelper
 

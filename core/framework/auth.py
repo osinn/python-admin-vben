@@ -17,7 +17,7 @@ from core.constants.auth_constant import SUPER_ADMIN_ROLE, CACHE_OFFLINE_PREFIX
 from core.framework.crud_async_session import AsyncGenericCRUD, crud_getter
 from core.framework.exception import BizException
 from core.framework.log_tools import logger
-from core.framework.database import db_getter
+from core.framework.storage.db.mysql import db_getter
 
 from collections.abc import Awaitable, Callable
 from typing import Any, Optional

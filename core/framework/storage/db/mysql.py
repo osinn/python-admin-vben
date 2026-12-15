@@ -1,16 +1,41 @@
-"""
-导入 SQLAlchemy 部分
-安装： pip install sqlalchemy[asyncio]
-官方文档：https://docs.sqlalchemy.org/en/20/intro.html#installation
-"""
-from typing import AsyncGenerator
+"""MySQL 连接：创建异步引擎/会话工厂、ORM 基类与请求级会话依赖，配置来自 config.settings。"""
+import logging
 from contextlib import asynccontextmanager
-from sqlalchemy.ext.asyncio import AsyncSession, AsyncAttrs
-from sqlalchemy.orm import DeclarativeBase, declared_attr, Mapped, mapped_column
-from sqlalchemy import DateTime, BIGINT, func, Boolean, inspect
 from datetime import datetime
+from typing import AsyncGenerator
 
+from sqlalchemy import DateTime, BIGINT, func, Boolean, inspect
+from sqlalchemy.ext.asyncio import (
+    create_async_engine,
+    AsyncSession,
+    async_sessionmaker,
+    AsyncAttrs,
+)
+from sqlalchemy.orm import DeclarativeBase, declared_attr, Mapped, mapped_column
+
+from config.settings import settings
 from core.utils.Snowflake import snowflake
+
+# 官方文档：https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html#sqlalchemy.ext.asyncio.create_async_engine
+# 创建数据库连接
+async_engine = create_async_engine(
+    settings.mysql_async_url,
+    echo=settings.LOG_LEVEL.upper() == "DEBUG"
+)
+
+logging.getLogger("sqlalchemy.engine.Engine").handlers = []
+
+# 创建数据库会话
+session_factory = async_sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=async_engine,
+    expire_on_commit=False,
+    class_=AsyncSession
+)
+
+# 数据库配置结束==========================
+
 
 class Base(AsyncAttrs, DeclarativeBase):
     """
@@ -42,13 +67,13 @@ class BaseEntity(Base):
     """
     __abstract__ = True
 
-    id:  Mapped[int] = mapped_column(BIGINT, primary_key=True, comment='主键ID',
-                                     default=lambda: str(snowflake.generate_id()),
-                                     server_default=str(snowflake.generate_id())
-                                     )
+    id: Mapped[int] = mapped_column(BIGINT, primary_key=True, comment='主键ID',
+                                    default=lambda: str(snowflake.generate_id()),
+                                    server_default=str(snowflake.generate_id())
+                                    )
 
     created_time: Mapped[datetime] = mapped_column(DateTime,
-                                                   default=func.now(), # 新增时添加默认值
+                                                   default=func.now(),  # 新增时添加默认值
                                                    server_default=func.now(), comment='创建时间')
     created_by: Mapped[int] = mapped_column(BIGINT, comment='创建人ID')
     updated_time: Mapped[datetime] = mapped_column(
@@ -91,7 +116,6 @@ class BaseEntity(Base):
 
 
 async def db_getter() -> AsyncGenerator[AsyncSession, None]:
-    from core.framework.database_config import session_factory
     """
     获取主数据库会话
 
@@ -104,10 +128,20 @@ async def db_getter() -> AsyncGenerator[AsyncSession, None]:
         async with session.begin():
             yield session
 
+
 @asynccontextmanager
 async def get_async_db():
-    from core.framework.database_config import session_factory
     async with session_factory() as session:
         # 创建一个新的事务，半自动 commit
         async with session.begin():
             yield session
+
+
+__all__ = [
+    "async_engine",
+    "session_factory",
+    "Base",
+    "BaseEntity",
+    "db_getter",
+    "get_async_db",
+]

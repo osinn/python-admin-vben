@@ -17,7 +17,7 @@ folders = ['crud', 'models', 'params', 'routers', 'schemas']
 # =================================================
 
 MODEL_TEMPLATE = '''from typing import Optional
-from core.framework.database import BaseEntity
+from core.framework.storage.db.mysql import BaseEntity
 from sqlalchemy.orm import Mapped, mapped_column
 {% if sql_imports %}from sqlalchemy import {{ sql_imports|join(', ') }}{% endif %}
 {% if mysql_imports %}from sqlalchemy.dialects.mysql import {{ mysql_imports|join(', ') }}{% endif %}

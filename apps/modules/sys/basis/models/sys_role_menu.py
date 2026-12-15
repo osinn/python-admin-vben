@@ -1,4 +1,4 @@
-from core.framework.database import Base, BaseEntity
+from core.framework.storage.db.mysql import Base, BaseEntity
 from sqlalchemy.orm import Mapped, mapped_column
 
 from sqlalchemy import BIGINT

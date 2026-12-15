@@ -5,17 +5,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
-import redis
 from fastapi import FastAPI
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
-from redis import AuthenticationError, RedisError
 
 # 导入公共环境配置
-from core.framework.cache_tools import cache
 from core.framework.log_tools import logger, setup_logging
-from core.framework.scheduler_tools import job_scheduler, scheduler_manager
 from core.framework.tools import import_modules_async
 from core.utils.ip_utils_ip2region import ip_location_service
 
@@ -250,7 +246,7 @@ logger.info(
 )
 
 EVENTS = [
-    "config.settings.connect_redis" if settings.REDIS_DB_ENABLE else None,
+    "core.framework.storage.db.redis.connect_redis" if settings.REDIS_DB_ENABLE else None,
     "config.settings.run_apscheduler" if settings.APSCHEDULER_ENABLE else None,
 ]
 
@@ -269,7 +265,8 @@ async def lifespan(app: FastAPI):
 
     # --- startup ---
     async def run_init():
-        from core.framework.database_config import session_factory
+        from core.framework.scheduler_tools import scheduler_manager
+        from core.framework.storage.db.mysql import session_factory
         try:
             async with session_factory() as db:
                 await scheduler_manager.register_all_tasks(db)
@@ -285,44 +282,10 @@ async def lifespan(app: FastAPI):
     ip_location_service.close()
 
 
-# 连接redis
-async def connect_redis(app: FastAPI, status: bool):
-    """
-    连接redis
-    :param app:
-    :param status:
-    :return:
-    """
-    if status:
-        logger.info("连接Redis")
-        rd = redis.asyncio.Redis(**settings.redis_config)
-        app.state.redis = rd
-        try:
-            response = await rd.ping()
-            if response:
-                logger.info("Redis 连接成功")
-                cache.init_redis(app.state.redis)
-            else:
-                logger.error("Redis 连接失败：PING 无响应，检查 Redis 地址与配置")
-        except AuthenticationError as e:
-            raise AuthenticationError(f"Redis 连接认证失败，用户名或密码错误: {e}")
-        except TimeoutError as e:
-            raise TimeoutError(f"Redis 连接超时，地址或者端口错误: {e}")
-        except RedisError as e:
-            raise RedisError(f"Redis 连接失败: {e}")
-    else:
-        logger.info("Redis 连接关闭")
-        try:
-            if app.state.redis:
-                await app.state.redis.connection_pool.disconnect()
-                await cache.get_redis_connect().close()
-        except Exception as e:
-            logger.warning("关闭 Redis 连接时出现异常")
-            logger.error(f"关闭Redis连接异常: {e}")
-
-
 # 运行 apschedule 定时任务
 async def run_apscheduler(app: FastAPI, status: bool):
+    # 延迟导入：scheduler_tools 会加载 ORM 模型（依赖 mysql），放在模块顶层会与 settings 形成循环导入
+    from core.framework.scheduler_tools import job_scheduler
     if status:
         logger.info("启动 apschedule 任务调度")
         try:

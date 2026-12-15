@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from apps.modules.sys.basis.schemas.sys_user import SysUserSchema
 from core.framework.common_schemas import PageVo, BaseSchema
-from core.framework.database import db_getter
+from core.framework.storage.db.mysql import db_getter
 
 
 class AsyncGenericCRUD:
